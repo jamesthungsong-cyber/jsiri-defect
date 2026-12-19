@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แบบฟอร์มตรวจรับงานสถาปัตยกรรม</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 20px 12px 48px;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      font-family: 'Sarabun', sans-serif;
+      border: 1px solid #475569;
+      background: #fff;
+      color: #0f172a;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 28px 32px;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+    .doc-title { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+    .doc-title h1 { font-size: 1.4rem; color: #0f172a; }
+    .doc-title p { font-size: 0.85rem; letter-spacing: 0.08em; color: #475569; font-weight: 700; }
+    .doc-project { text-align: center; font-weight: 700; font-size: 1.05rem; margin-bottom: 12px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-bottom: 14px; font-size: 0.95rem; }
+    .meta-input {
+      border: none; border-bottom: 1px dotted #475569;
+      font-family: 'Sarabun', sans-serif; font-size: 0.95rem; width: 65%; padding: 1px 4px;
+    }
+    .sec-title { background: #f1f5f9; border: 1px solid #64748b; padding: 6px 10px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.92rem; }
+    th, td { border: 1px solid #64748b; padding: 7px 10px; }
+    th { background: #e2e8f0; text-align: center; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #64748b; border-top: none; margin-bottom: 14px; }
+    .summary-col { padding: 8px 10px; border-right: 1px solid #64748b; font-size: 0.9rem; }
+    .summary-col:last-child { border-right: none; }
+    .notes-box { border: 1px solid #64748b; border-top: none; padding: 10px; min-height: 76px; margin-bottom: 12px; white-space: pre-line; }
+    .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; margin-top: 20px; font-size: 0.92rem; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="btn" href="index.html">← กลับหน้า Checklist</a>
+    <button class="btn btn-primary" onclick="exportFormPDF()">🖨️ พิมพ์ / บันทึก PDF</button>
+  </div>
+
+  <div class="sheet" id="sheet"></div>
+
+  <script>
+    const q = new URLSearchParams(location.search);
+    const project = q.get("project") || "โครงการก่อสร้างอาคารวัชรสมโภชแสงทองวิทยานุสรณ์ โรงเรียนแสงทองวิทยา";
+    const floor = q.get("floor") || "-";
+    const inspector = q.get("inspector") || "-";
+    const date = q.get("date") || new Date().toISOString().split("T")[0];
+    const cat = q.get("cat") || "-";
+    const passed = q.get("passed") || "-";
+    const total = q.get("total") || "-";
+    const docNo = `ARC-${date.replace(/-/g, "")}-01`;
+
+    const types = [
+      ["งานก่อผนัง", "งานทาสี", "งานกันซึม"],
+      ["งานฉาบผนัง", "งานประตู–หน้าต่าง", "งานอื่น ๆ ..............."],
+      ["งานผิวพื้น", "งานฝ้าเพดาน", ""],
+      ["งานผิวผนัง", "งานสุขภัณฑ์", ""]
+    ];
+    const matchType = (label) => {
+      if (!label) return false;
+      const core = label.replace(/^งาน/, "").trim();
+      return cat.includes(core) || label.includes(cat);
+    };
+
+    const criteria = [
+      "1. วัสดุและรูปแบบตรงตามที่อนุมัติ",
+      "2. ขนาด ระยะ และตำแหน่ง",
+      "3. แนว ระดับ และความเรียบร้อย",
+      "4. ความแข็งแรงและคุณภาพงาน",
+      "5. การเก็บรายละเอียดและความสะอาด"
+    ];
+
+    document.getElementById("sheet").innerHTML = `
+      <div class="doc-title">
+        <h1>แบบฟอร์มตรวจรับงานสถาปัตยกรรม</h1>
+        <p>ARCHITECTURAL WORK INSPECTION</p>
+      </div>
+      <div class="doc-project">โครงการ : ${project}</div>
+
+      <div class="meta-grid">
+        <div>เลขที่เอกสาร : <input class="meta-input" value="${docNo}" /></div>
+        <div>ผู้รับเหมา : <input class="meta-input" placeholder="........................................" /></div>
+        <div>วันที่ตรวจ : <input class="meta-input" value="${date}" /></div>
+        <div>ชั้น/พื้นที่ : <input class="meta-input" value="${floor}" /></div>
+      </div>
+
+      <div class="sec-title">ประเภทงาน (หมวดที่ส่ง: ${cat})</div>
+      <table><tbody>
+        ${types.map(r => `<tr>${r.map(lbl => `<td>${lbl ? `${matchType(lbl) ? "☑" : "☐"} ${lbl}` : ""}</td>`).join("")}</tr>`).join("")}
+      </tbody></table>
+
+      <div class="sec-title">รายการตรวจสอบ (ผ่านครบ ${passed}/${total} ข้อ)</div>
+      <table>
+        <thead><tr><th style="text-align:left;">รายการตรวจสอบ</th><th style="width:70px;">ผ่าน</th><th style="width:70px;">แก้ไข</th></tr></thead>
+        <tbody>
+          ${criteria.map(c => `<tr><td>${c}</td><td style="text-align:center;">☑</td><td style="text-align:center;">☐</td></tr>`).join("")}
+        </tbody>
+      </table>
+
+      <div class="sec-title">รายละเอียดที่ต้องแก้ไข / ข้อตกลงร่วมกัน</div>
+      <div class="notes-box">ผ่านการตรวจรับครบทุกข้อตาม Checklist (${cat})
+กำหนดแก้ไขแล้วเสร็จ : ........................................</div>
+
+      <div class="sec-title">สรุปผลการตรวจรับ</div>
+      <div class="summary-grid">
+        <div class="summary-col">☑ ผ่านการตรวจรับ</div>
+        <div class="summary-col">☐ ผ่านการตรวจรับ โดยมีรายการเก็บรายละเอียดเล็กน้อย</div>
+        <div class="summary-col">☐ แก้ไขเฉพาะรายการที่ระบุและนัดตรวจซ้ำ</div>
+      </div>
+
+      <div class="sig-grid">
+        <div><div>..................................................</div><div><strong>ผู้รับเหมา</strong></div><div>วันที่ ........................................</div></div>
+        <div><div>......................................................</div><div><strong>ผู้ตรวจรับ / ผู้ควบคุมงาน (${inspector})</strong></div><div>วันที่ ${date}</div></div>
+      </div>
+
+      <div class="sec-title" style="margin-top:16px;">ผลการตรวจซ้ำ (กรณีมีรายการแก้ไข)</div>
+      <div style="border:1px solid #64748b;border-top:none;padding:10px;font-size:0.92rem;">
+        ☐ เรียบร้อย &nbsp;&nbsp;&nbsp; ☐ อยู่ระหว่างแก้ไข
+        <div style="margin-top:8px;">ลงชื่อผู้ตรวจ ....................................................... วันที่ .........................</div>
+      </div>
+    `;
+
+    function exportFormPDF() {
+      const prev = document.title;
+      document.title = `${cat}-${project}-${floor}-${date}`.replace(/[\\/:*?"<>|]/g, "-");
+      const restore = () => { document.title = prev; window.removeEventListener("afterprint", restore); };
+      window.addEventListener("afterprint", restore);
+      window.print();
+    }
+  </script>
+</body>
+</html>
