@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แอปตรวจ Defect งานก่อสร้าง (แนบรูปเมื่อไม่ผ่าน)</title>
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="J Siri Defect" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./jsiri-logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e293b;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --pass: #16a34a;
+      --pass-bg: #dcfce7;
+      --fail: #dc2626;
+      --fail-bg: #fee2e2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      max-width: 120px;
+      object-fit: contain;
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      font-weight: 400;
+    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Sarabun', sans-serif;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-accent { background: var(--accent); color: #000; }
+    .btn-accent:hover { background: var(--accent-dark); color: #fff; }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid #475569; }
+    .btn-outline:hover { background: #334155; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+
+    .print-letterhead { display: none; }
+
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 16px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+      align-items: end;
+    }
+    @media (max-width: 640px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+    .project-row { display: flex; gap: 6px; align-items: center; }
+    .project-row select { flex: 1; min-width: 0; }
+    .icon-btn {
+      font-family: 'Sarabun', sans-serif;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .icon-btn.add:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+    .icon-btn.remove:hover { background: var(--fail-bg); border-color: var(--fail); color: var(--fail); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-pass .stat-num { color: var(--pass); }
+    .stat-fail .stat-num { color: var(--fail); }
+    .progress-bar-wrap {
+      background: #e2e8f0;
+      height: 10px;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      background: var(--pass);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .cat-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .cat-pill {
+      white-space: nowrap;
+      padding: 7px 14px;
+      border-radius: 99px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .cat-pill:hover { border-color: var(--accent); }
+    .cat-pill.active {
+      background: var(--primary);
+      color: var(--accent);
+      border-color: var(--primary);
+    }
+
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      font-family: 'Sarabun', sans-serif;
+      padding: 5px 12px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .cat-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cat-header h2 { font-size: 1.08rem; color: var(--accent); }
+    .cat-header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .cat-badge {
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.15);
+      padding: 3px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .add-item-btn {
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--accent);
+      background: #fff;
+      color: #92400e;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .add-item-btn:hover { background: var(--accent); color: #000; }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+      background: #fff;
+    }
+    .item-row:last-child { border-bottom: none; border-radius: 0 0 8px 8px; }
+    .item-row.status-pass { background: #f0fdf4; }
+    .item-row.status-fail { background: #fef2f2; }
+    .item-no { font-weight: 700; color: var(--muted); text-align: center; padding-top: 2px; }
+    .item-text { font-size: 0.95rem; }
+    .item-note {
+      margin-top: 6px;
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.85rem;
+    }
+
+    .item-row.status-pass .item-note,
+    .item-row.status-pass .photo-box {
+      display: none !important;
+    }
+
+    .photo-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px dashed #fca5a5;
+      background: #fff5f5;
+      border-radius: 6px;
+    }
+    .photo-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .photo-btn {
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--fail);
+      background: #fff;
+      color: var(--fail);
+      cursor: pointer;
+    }
+    .photo-btn:hover { background: var(--fail); color: #fff; }
+    .photo-hint { font-size: 0.78rem; color: var(--fail); }
+    .photo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .photo-thumb-wrap {
+      position: relative;
+      width: 96px;
+      height: 76px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .photo-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 0.75rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .item-actions { display: flex; gap: 6px; }
+    .toggle-btn {
+      font-family: 'Sarabun', sans-serif;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-btn.pass:hover { border-color: var(--pass); color: var(--pass); }
+    .toggle-btn.fail:hover { border-color: var(--fail); color: var(--fail); }
+    .toggle-btn.pass.selected { background: var(--pass); color: #fff; border-color: var(--pass); }
+    .toggle-btn.fail.selected { background: var(--fail); color: #fff; border-color: var(--fail); }
+    .empty-sub {
+      padding: 12px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    @media (max-width: 640px) {
+      .item-row { grid-template-columns: 30px 1fr; }
+      .item-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    }
+
+    @media print {
+      header, .cat-nav, .filter-bar, .icon-btn, .add-item-btn, .photo-btn, .photo-del { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .print-letterhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 0 12px;
+        margin-bottom: 14px;
+        border-bottom: 2px solid #1e293b;
+      }
+      .print-brand { display: flex; align-items: center; gap: 12px; }
+      .print-logo { height: 54px; width: auto; object-fit: contain; }
+      .print-title { font-size: 1.3rem; font-weight: 700; color: #0f172a; }
+      .print-company { font-size: 0.95rem; font-weight: 600; color: #1e3a8a; }
+      .print-meta { text-align: right; font-size: 0.85rem; color: #475569; }
+      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+      .cat-section { display: block !important; break-inside: avoid; margin-bottom: 16px; }
+      .item-row.status-pass .item-note,
+      .item-row.status-pass .photo-box { display: none !important; }
+      .item-note { border: none; border-bottom: 1px dotted #999; padding: 2px 0; }
+      .photo-box { border: none; background: transparent; padding: 4px 0 0; }
+      .photo-thumb-wrap { width: 140px; height: 105px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand-wrap">
+      <img id="app-logo" class="brand-logo" alt="โลโก้ เจ สิริ" style="display:none;" />
+      <div>
+        <h1>📋 Checklist ตรวจ Defect งานก่อสร้าง</h1>
+        <div class="brand-sub">เจ สิริ (J Siri)</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-install-app" type="button" class="btn btn-accent" style="display:none;" onclick="installPWA()">📲 ติดตั้งแอป</button>
+      <button type="button" class="btn btn-outline" onclick="triggerLogoUpload()">🖼️ เลือกโลโก้</button>
+      <input id="logo-input" type="file" accept="image/*" style="display:none;" onchange="handleLogoFile(this.files)" />
+      <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ พิมพ์ / PDF</button>
+      <button type="button" class="btn btn-danger" onclick="resetAll()">🗑️ ล้างข้อมูล</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="print-letterhead">
+    <div class="print-brand">
+      <img id="print-logo" class="print-logo" alt="โลโก้ เจ สิริ" style="display:none;" />
+      <div>
+        <div class="print-company">เจ สิริ (J Siri)</div>
+        <div class="print-title">รายงานการตรวจ Defect งานก่อสร้าง</div>
+      </div>
+    </div>
+    <div class="print-meta" id="print-meta-summary"></div>
+  </div>
+
+  <div class="card">
+    <div class="info-grid">
+      <div class="field">
+        <label for="meta-project">ชื่อโครงการ / เลขที่บ้าน</label>
+        <div class="project-row">
+          <select id="meta-project" onchange="onProjectOrFloorChange()"></select>
+          <button type="button" class="icon-btn add" title="เพิ่มโครงการ" onclick="addProject()">+</button>
+          <button type="button" class="icon-btn remove" title="ลบโครงการที่เลือก" onclick="removeProject()">−</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="meta-floor">ชั้นที่</label>
+        <input type="text" id="meta-floor" list="floor-suggestions" placeholder="เช่น ชั้น 1, ชั้น 2, ดาดฟ้า" oninput="onProjectOrFloorChange()" />
+        <datalist id="floor-suggestions">
+          <option value="ชั้น 1"></option>
+          <option value="ชั้น 2"></option>
+          <option value="ชั้น 3"></option>
+          <option value="ชั้นใต้ดิน"></option>
+          <option value="ชั้นลอย"></option>
+          <option value="ดาดฟ้า"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="meta-inspector">ผู้รับผิดชอบ / ผู้ตรวจงาน</label>
+        <input type="text" id="meta-inspector" placeholder="ระบุชื่อผู้ตรวจ" oninput="saveMeta()" />
+      </div>
+      <div class="field">
+        <label for="meta-date">วันที่ตรวจงาน</label>
+        <input type="date" id="meta-date" oninput="saveMeta()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">รายการทั้งหมด</div>
+      </div>
+      <div class="stat-box stat-pass">
+        <div class="stat-num" id="stat-pass">0</div>
+        <div class="stat-label">ผ่าน</div>
+      </div>
+      <div class="stat-box stat-fail">
+        <div class="stat-num" id="stat-fail">0</div>
+        <div class="stat-label">ไม่ผ่าน</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-pending">0</div>
+        <div class="stat-label">ยังไม่ตรวจ</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
+      <span>ความคืบหน้าการตรวจ <small id="stat-scope" style="color:#64748b;"></small></span>
+      <strong id="stat-percent">0%</strong>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <div class="cat-nav" id="cat-nav"></div>
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">ทั้งหมด</button>
+      <button class="filter-btn" data-filter="fail" onclick="setFilter('fail', this)">เฉพาะไม่ผ่าน ❌</button>
+      <button class="filter-btn" data-filter="pass" onclick="setFilter('pass', this)">เฉพาะผ่าน ✅</button>
+      <button class="filter-btn" data-filter="pending" onclick="setFilter('pending', this)">ยังไม่ตรวจ ⏳</button>
+    </div>
+  </div>
+
+  <div id="checklist-container"></div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="รูป Defect" />
+</div>
+
+<script>
+const LOGO_SRC = "./jsiri-logo.png";
+const LOGO_KEY = "defect_checklist_logo_jsiri_v1";
+
+const SOURCE_CHECKLIST_DATA = [
+  {
+    id: 1,
+    title: "1. งานผนัง",
+    groups: [
+      {
+        name: "1.1 งานก่อ",
+        items: [
+          "ผนังไม่เอียง ไม่ล้ม ได้ดิ่ง-ฉาก-แนว",
+          "ผนังตามมุมห้อง-มุมเสา ได้ฉาก ตรง และไม่มีรอยบิ่น"
+        ]
+      },
+      {
+        name: "1.2 งานฉาบ",
+        items: [
+          "ผิวฉาบเรียบ ไม่เป็นคลื่น ไม่มีรอยแตกร้าว",
+          "ผนังฉาบแน่น ไม่เป็นโพรงภายใน เคาะแล้วไม่ร่อน",
+          "ผิวเซาะร่องรอบวงกบประตู คมชัด เรียบร้อย"
+        ]
+      },
+      {
+        name: "1.3 งานทาสี",
+        items: [
+          "พื้นผิวเรียบเนียน สีสม่ำเสมอ ไม่มีรอยด่าง ไม่มีสีหลุดร่อน",
+          "ไม่มีสีหยด สีเยิ้ม รอยแปรง หรือสีโป่งพอง",
+          "ตัดขอบสีเรียบร้อย ขอบวงกบ มุมผนัง ขอบบัว ฝ้า คมชัด เรียบร้อย",
+          "ผนังไม่มีคราบสกปรกเลอะเทอะ ไม่มีสีเลอะวัสดุรอบข้าง ทำความสะอาดเรียบร้อย"
+        ]
+      },
+      {
+        name: "1.4 งานปูกระเบื้อง",
+        items: [
+          "กระเบื้องปูเรียบ เสมอกัน ไม่กระเดิด ไม่มีโก่ง ได้แนว ได้ฉาก",
+          "กระเบื้องไม่มีรอยบิ่น รอยแตกร้าว หรือรอยขีดข่วน",
+          "ปูนใต้กระเบื้องแน่น ไม่มีโพรง เคาะแล้วเสียงไม่กลวง",
+          "สีกระเบื้องกลมกลืน ไม่มีสีด่างหรือเพี้ยน",
+          "ไม่มีเศษกระเบื้องหางหนู หรือเศษเล็กเกินจำเป็น",
+          "ผิวกระเบื้องสะอาด ไม่มีคราบปูน คราบสี",
+          "ร่องยาแนวขนาดเสมอกัน เท่ากันทั่วทั้งพื้นที่",
+          "ยาแนวเรียบร้อย ติดแน่น ไม่หลุดร่อน",
+          "ทดสอบการขังน้ำ ไม่มีรอยรั่ว รอยชื้นที่พื้นหรือผนัง (พื้นที่เปียกน้ำ)",
+          "ปูกระเบื้องได้ Slope ระบายน้ำได้ดี น้ำไม่ขัง",
+          "ขอบกระเบื้องรอบ Floor Drain เสมอเรียบ ไม่บิ่น"
+        ]
+      },
+      {
+        name: "1.5 งานพื้นผิวอื่นๆ",
+        items: []
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "2. งานประตู-หน้าต่าง",
+    groups: [
+      {
+        name: "บานประตู-หน้าต่างอลูมิเนียม",
+        items: [
+          "เปิด-ปิดได้สะดวกทุกบาน ไม่มีฝืด บานไม่ตก ไม่ติดขัด",
+          "อุปกรณ์ล็อกใช้งานได้ดี ปิดสนิท แน่น ไม่โยกคลอน",
+          "อลูมิเนียมและกระจกไม่มีรอยขีดข่วน แตก บิ่น หรือบุบ",
+          "ขอบยาง และสักหลาด ติดครบ แนบสนิท ไม่หลุด ไม่เบี้ยว",
+          "ทดสอบช่องระบายน้ำ ระบายน้ำได้ ไม่อุดตัน (เฉพาะบานเลื่อน)",
+          "ทดสอบรั่วซึม (บานภายนอก) ไม่มีคราบน้ำรั่วซึมมาในบ้าน"
+        ]
+      },
+      {
+        name: "บานประตู-หน้าต่างไม้",
+        items: [
+          "วงกบและบานประตูสภาพดี สีเรียบ สม่ำเสมอ ไม่มีรอยด่าง ทาครบทุกด้าน",
+          "ติดตั้งบานประตูแข็งแรง เปิดปิดได้ปกติ ไม่ติดขัด",
+          "บานประตูแนบสนิทกับวงกบ บานไม่ตก (ระยะห่างด้านข้าง/บน 2-3 มม ด้านล่าง 3-5 มม)",
+          "ลูกบิด กลอน ระบบล็อก ใช้งานได้ดี ไม่โยก ไม่ฝืด",
+          "ทดสอบรั่วซึม (บานภายนอก) ไม่มีน้ำซึมจากขอบบน ใต้บาน หรือรอยต่อวงกบ"
+        ]
+      },
+      {
+        name: "ประตูเหล็ก / ประตูหนีไฟ",
+        items: [
+          "วงกบและบานประตูสภาพดี สีกันสนิม/สีเคลือบเรียบ สม่ำเสมอ ไม่มีรอยด่าง บุบ หรือสนิม",
+          "ติดตั้งบานประตูแข็งแรง บานพับและโช้คอัพทำงานปกติ เปิด-ปิดได้ครบและปิดสนิทเอง",
+          "บานประตูแนบสนิทกับวงกบ บานไม่ตก (ระยะห่างด้านข้าง/บน 2-3 มม ด้านล่าง 3-5 มม)",
+          "ชุดล็อก / มือจับ / คานผลัก (Panic bar) ใช้งานได้ดี ไม่โยก ไม่ฝืด ปลดล็อกได้ทันที",
+          "ขอบยางกันควัน/ซีลกันไฟ ติดครบ แนบสนิท ไม่หลุดร่อน และมีป้ายบอกทางหนีไฟครบถ้วน",
+          "ทดสอบรั่วซึม (บานภายนอก) ไม่มีน้ำซึมจากขอบบน ใต้บาน หรือรอยต่อวงกบ"
+        ]
+      }
+    ]
+  }
+];
+
+function flattenCategories(categories) {
+  const flat = [];
+  categories.forEach((cat, cIdx) => {
+    if (Array.isArray(cat.groups) && cat.groups.length > 0) {
+      cat.groups.forEach((group, gIdx) => {
+        flat.push({
+          id: group.id || `${cat.id || cIdx + 1}-${gIdx + 1}`,
+          title: group.name,
+          parentTitle: cat.title || "",
+          items: Array.isArray(group.items) ? [...group.items] : []
+        });
+      });
+    } else if (Array.isArray(cat.subCategories) && cat.subCategories.length > 0) {
+      cat.subCategories.forEach((sub, sIdx) => {
+        flat.push({
+          id: sub.id || `${cat.id || cIdx + 1}-${sIdx + 1}`,
+          title: sub.title,
+          parentTitle: cat.title || "",
+          items: Array.isArray(sub.items) ? [...sub.items] : []
+        });
+      });
+    } else {
+      flat.push({
+        id: cat.id || String(cIdx + 1),
+        title: cat.title,
+        parentTitle: cat.parentTitle || cat.title || "",
+        items: Array.isArray(cat.items) ? [...cat.items] : []
+      });
+    }
+  });
+  return flat;
+}
+
+const DEFAULT_FLAT_DATA = flattenCategories(SOURCE_CHECKLIST_DATA);
+
+const STORAGE_KEY = "defect_checklist_state_v6";
+const META_KEY = "defect_checklist_meta_v3";
+const PROJECTS_KEY = "defect_checklist_projects_v1";
+const DATA_KEY = "defect_checklist_data_v6_flat";
+const DEFAULT_PROJECTS = ["บ้านพักอาศัย แปลง A1", "บ้านพักอาศัย แปลง A2"];
+
+function loadFlatData() {
+  const savedFlat = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
+  if (Array.isArray(savedFlat) && savedFlat.length) return savedFlat;
+
+  const legacyData = JSON.parse(localStorage.getItem("defect_checklist_data_v2") || "null");
+  if (Array.isArray(legacyData) && legacyData.length) {
+    return flattenCategories(legacyData);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_FLAT_DATA));
+}
+
+let checklistData = loadFlatData();
+let projects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || "null") || [...DEFAULT_PROJECTS];
+let allStates = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let activeCat = "all";
+let activeFilter = "all";
+let deferredInstallPrompt = null;
+
+function applyLogoSrc(src) {
+  const appLogo = document.getElementById("app-logo");
+  const printLogo = document.getElementById("print-logo");
+  if (!src) {
+    appLogo.style.display = "none";
+    printLogo.style.display = "none";
+    return;
+  }
+  [appLogo, printLogo].forEach(img => {
+    img.onerror = () => { img.style.display = "none"; };
+    img.onload = () => { img.style.display = "block"; };
+    img.src = src;
+  });
+}
+
+function initLogo() {
+  const savedLogo = localStorage.getItem(LOGO_KEY);
+  applyLogoSrc(savedLogo || LOGO_SRC);
+}
+
+function triggerLogoUpload() {
+  document.getElementById("logo-input").click();
+}
+
+function compressImage(file, maxSize = 1024, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+        resolve(canvas.toDataURL(mime, quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleLogoFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file || !file.type.startsWith("image/")) return;
+  try {
+    const dataUrl = await compressImage(file, 512, 0.9);
+    localStorage.setItem(LOGO_KEY, dataUrl);
+    applyLogoSrc(dataUrl);
+  } catch (e) {
+    alert("ไม่สามารถโหลดไฟล์โลโก้ได้ครับ");
+  }
+}
+
+function updatePrintMeta() {
+  const proj = document.getElementById("meta-project").value || "-";
+  const floor = document.getElementById("meta-floor").value || "-";
+  const inspector = document.getElementById("meta-inspector").value || "-";
+  const date = document.getElementById("meta-date").value || "-";
+  document.getElementById("print-meta-summary").innerHTML =
+    `โครงการ: <strong>${proj}</strong> | ชั้น: <strong>${floor}</strong><br>ผู้ตรวจ: ${inspector} | วันที่: ${date}`;
+}
+
+function saveChecklistData() {
+  localStorage.setItem(DATA_KEY, JSON.stringify(checklistData));
+}
+
+function getScopeKey() {
+  const proj = document.getElementById("meta-project").value || "_default";
+  const floor = (document.getElementById("meta-floor").value || "_all").trim() || "_all";
+  return `${proj}__${floor}`;
+}
+
+function getCurrentState() {
+  const key = getScopeKey();
+  if (!allStates[key]) allStates[key] = {};
+  return allStates[key];
+}
+
+function renderProjectOptions(selectedValue) {
+  const select = document.getElementById("meta-project");
+  select.innerHTML = "";
+  projects.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p;
+    opt.textContent = p;
+    select.appendChild(opt);
+  });
+  if (selectedValue && projects.includes(selectedValue)) {
+    select.value = selectedValue;
+  } else if (projects.length > 0) {
+    select.value = projects[0];
+  }
+}
+
+function saveProjects() {
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+}
+
+function addProject() {
+  const name = prompt("กรอกชื่อโครงการ / เลขที่บ้านใหม่:");
+  if (!name) return;
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  if (projects.includes(trimmed)) {
+    alert("มีโครงการนี้อยู่แล้ว");
+    document.getElementById("meta-project").value = trimmed;
+    onProjectOrFloorChange();
+    return;
+  }
+  projects.push(trimmed);
+  saveProjects();
+  renderProjectOptions(trimmed);
+  onProjectOrFloorChange();
+}
+
+function removeProject() {
+  const select = document.getElementById("meta-project");
+  const current = select.value;
+  if (!current) return;
+  if (projects.length <= 1) {
+    alert("ต้องมีโครงการอย่างน้อย 1 โครงการ");
+    return;
+  }
+  if (!confirm(`ต้องการลบโครงการ "${current}" ออกจากรายการใช่หรือไม่?`)) return;
+  projects = projects.filter(p => p !== current);
+  saveProjects();
+  renderProjectOptions();
+  onProjectOrFloorChange();
+}
+
+function addItemToCategory(catId) {
+  const text = prompt("กรอกรายการตรวจสอบที่ต้องการเพิ่ม:");
+  if (!text || !text.trim()) return;
+  const cat = checklistData.find(c => String(c.id) === String(catId));
+  if (!cat) return;
+  cat.items.push(text.trim());
+  saveChecklistData();
+  renderList();
+  updateStats();
+}
+
+function init() {
+  const meta = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+  if (meta.project && !projects.includes(meta.project)) {
+    projects.unshift(meta.project);
+    saveProjects();
+  }
+  renderProjectOptions(meta.project);
+  document.getElementById("meta-floor").value = meta.floor || "ชั้น 1";
+  document.getElementById("meta-inspector").value = meta.inspector || "";
+  document.getElementById("meta-date").value = meta.date || new Date().toISOString().split("T")[0];
+
+  initLogo();
+  updatePrintMeta();
+  saveChecklistData();
+  renderNav();
+  renderList();
+  updateStats();
+}
+
+function onProjectOrFloorChange() {
+  saveMeta();
+  renderList();
+  updateStats();
+}
+
+function saveMeta() {
+  const meta = {
+    project: document.getElementById("meta-project").value,
+    floor: document.getElementById("meta-floor").value,
+    inspector: document.getElementById("meta-inspector").value,
+    date: document.getElementById("meta-date").value
+  };
+  localStorage.setItem(META_KEY, JSON.stringify(meta));
+  updatePrintMeta();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(allStates));
+  } catch (e) {
+    alert("พื้นที่จัดเก็บในเบราว์เซอร์เต็ม แนะนำให้ลบรูปเก่าบางส่วนหรือพิมพ์เป็น PDF เก็บไว้ก่อนครับ");
+  }
+  updateStats();
+}
+
+function getKey(catId, itemIdx) {
+  return `${catId}-${itemIdx}`;
+}
+
+function setStatus(key, status) {
+  const state = getCurrentState();
+  if (!state[key]) state[key] = { status: null, note: "", photos: [] };
+  state[key].status = state[key].status === status ? null : status;
+  saveState();
+  renderList();
+}
+
+function setNote(key, note) {
+  const state = getCurrentState();
+  if (!state[key]) state[key] = { status: null, note: "", photos: [] };
+  state[key].note = note;
+  saveState();
+}
+
+function triggerPhotoInput(key) {
+  const input = document.getElementById(`photo-input-${key}`);
+  if (input) input.click();
+}
+
+async function handlePhotoFiles(key, fileList) {
+  if (!fileList || !fileList.length) return;
+  const state = getCurrentState();
+  if (!state[key]) state[key] = { status: "fail", note: "", photos: [] };
+  if (!Array.isArray(state[key].photos)) state[key].photos = [];
+
+  for (const file of Array.from(fileList)) {
+    if (!file.type.startsWith("image/")) continue;
+    try {
+      const dataUrl = await compressImage(file, 1024, 0.75);
+      state[key].photos.push(dataUrl);
+    } catch (e) {
+      console.error("Error compressing photo:", e);
+    }
+  }
+  saveState();
+  renderList();
+}
+
+function removePhoto(key, photoIdx) {
+  const state = getCurrentState();
+  if (!state[key] || !Array.isArray(state[key].photos)) return;
+  state[key].photos.splice(photoIdx, 1);
+  saveState();
+  renderList();
+}
+
+function openLightbox(src) {
+  document.getElementById("lightbox-img").src = src;
+  document.getElementById("lightbox").classList.add("open");
+}
+
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("open");
+}
+
+function setCategory(catId) {
+  activeCat = catId;
+  renderNav();
+  renderList();
+  updateStats();
+}
+
+function setFilter(filter, btn) {
+  activeFilter = filter;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderList();
+}
+
+function renderNav() {
+  const nav = document.getElementById("cat-nav");
+  let html = `<button class="cat-pill ${activeCat === 'all' ? 'active' : ''}" onclick="setCategory('all')">ทุกหมวด (${checklistData.length})</button>`;
+  checklistData.forEach(cat => {
+    const isActive = String(activeCat) === String(cat.id);
+    html += `<button class="cat-pill ${isActive ? 'active' : ''}" onclick="setCategory('${cat.id}')">${cat.title}</button>`;
+  });
+  nav.innerHTML = html;
+}
+
+function renderList() {
+  const container = document.getElementById("checklist-container");
+  const state = getCurrentState();
+  let html = "";
+
+  checklistData.forEach(cat => {
+    if (activeCat !== "all" && String(activeCat) !== String(cat.id)) return;
+
+    let catPass = 0, catFail = 0, catTotal = 0;
+    let itemsHtml = "";
+
+    cat.items.forEach((itemText, iIdx) => {
+      const key = getKey(cat.id, iIdx);
+      const itemState = state[key] || { status: null, note: "", photos: [] };
+      const photos = Array.isArray(itemState.photos) ? itemState.photos : [];
+      catTotal++;
+      if (itemState.status === "pass") catPass++;
+      if (itemState.status === "fail") catFail++;
+
+      if (activeFilter === "pass" && itemState.status !== "pass") return;
+      if (activeFilter === "fail" && itemState.status !== "fail") return;
+      if (activeFilter === "pending" && itemState.status !== null) return;
+
+      const isPassed = itemState.status === "pass";
+      const isFailed = itemState.status === "fail";
+      const rowClass = isPassed ? "status-pass" : isFailed ? "status-fail" : "";
+
+      const noteHtml = isPassed ? "" : `
+        <input class="item-note" type="text" placeholder="หมายเหตุ / จุดที่ต้องแก้ไข..."
+          value="${(itemState.note || '').replace(/"/g, '&quot;')}"
+          oninput="setNote('${key}', this.value)" />
+      `;
+
+      let photoSection = "";
+      if (isFailed) {
+        const thumbs = photos.map((src, pIdx) => `
+          <div class="photo-thumb-wrap">
+            <img src="${src}" alt="รูปไม่ผ่าน ${pIdx + 1}" onclick="openLightbox('${src}')" />
+            <button type="button" class="photo-del" title="ลบรูป" onclick="removePhoto('${key}', ${pIdx})">×</button>
+          </div>
+        `).join("");
+
+        photoSection = `
+          <div class="photo-box">
+            <div class="photo-controls">
+              <button type="button" class="photo-btn" onclick="triggerPhotoInput('${key}')">📷 ถ่ายรูป / แนบรูป</button>
+              <span class="photo-hint">${photos.length ? `แนบแล้ว ${photos.length} รูป` : "แนะนำให้ถ่ายรูปจุดที่ไม่ผ่าน"}</span>
+              <input id="photo-input-${key}" type="file" accept="image/*" capture="environment" multiple style="display:none"
+                onchange="handlePhotoFiles('${key}', this.files)" />
+            </div>
+            ${thumbs ? `<div class="photo-grid">${thumbs}</div>` : ""}
+          </div>
+        `;
+      }
+
+      itemsHtml += `
+        <div class="item-row ${rowClass}" data-item-id="${key}">
+          <div class="item-no">${iIdx + 1}</div>
+          <div>
+            <div class="item-text">${itemText}</div>
+            ${noteHtml}
+            ${photoSection}
+          </div>
+          <div class="item-actions">
+            <button class="toggle-btn pass ${isPassed ? 'selected' : ''}" onclick="setStatus('${key}', 'pass')">ผ่าน</button>
+            <button class="toggle-btn fail ${isFailed ? 'selected' : ''}" onclick="setStatus('${key}', 'fail')">ไม่ผ่าน</button>
+          </div>
+        </div>
+      `;
+    });
+
+    if (itemsHtml || activeFilter === "all") {
+      const bodyHtml = itemsHtml || `<div class="empty-sub">ยังไม่มีรายการตรวจ กด "+ เพิ่มรายการ" เพื่อเพิ่มข้อตรวจ</div>`;
+      html += `
+        <div class="card cat-section" style="padding:0; overflow:hidden;">
+          <div class="cat-header">
+            <h2>${cat.title}</h2>
+            <div class="cat-header-right">
+              <span class="cat-badge">ผ่าน ${catPass} | ไม่ผ่าน ${catFail} / ${catTotal}</span>
+              <button type="button" class="add-item-btn" onclick="addItemToCategory('${cat.id}')">+ เพิ่มรายการ</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+  });
+
+  if (!html) {
+    html = `<div class="card" style="text-align:center; color:#64748b; padding:40px;">ไม่มีรายการที่ตรงกับตัวกรองที่เลือก</div>`;
+  }
+  container.innerHTML = html;
+}
+
+function updateStats() {
+  const state = getCurrentState();
+  let total = 0, pass = 0, fail = 0;
+  let scopeLabel = "(ทุกหมวด)";
+
+  checklistData.forEach(cat => {
+    if (activeCat !== "all" && String(activeCat) !== String(cat.id)) return;
+    if (activeCat !== "all" && String(activeCat) === String(cat.id)) scopeLabel = `(เฉพาะ ${cat.title})`;
+
+    cat.items.forEach((_, iIdx) => {
+      total++;
+      const st = state[getKey(cat.id, iIdx)]?.status;
+      if (st === "pass") pass++;
+      if (st === "fail") fail++;
+    });
+  });
+
+  const checked = pass + fail;
+  const pending = total - checked;
+  const percent = total ? Math.round((checked / total) * 100) : 0;
+
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-pass").textContent = pass;
+  document.getElementById("stat-fail").textContent = fail;
+  document.getElementById("stat-pending").textContent = pending;
+  document.getElementById("stat-percent").textContent = percent + "%";
+  document.getElementById("stat-scope").textContent = scopeLabel;
+  document.getElementById("progress-fill").style.width = percent + "%";
+}
+
+function resetAll() {
+  const proj = document.getElementById("meta-project").value || "-";
+  const floor = document.getElementById("meta-floor").value || "-";
+  if (confirm(`ต้องการล้างผลการตรวจของ "${proj}" (${floor}) ใช่หรือไม่?`)) {
+    delete allStates[getScopeKey()];
+    saveState();
+    renderList();
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  const installBtn = document.getElementById("btn-install-app");
+  if (installBtn) installBtn.style.display = "inline-flex";
+});
+
+async function installPWA() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const installBtn = document.getElementById("btn-install-app");
+  if (installBtn) installBtn.style.display = "none";
+}
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+init();
+</script>
+</body>
+</html>

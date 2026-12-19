@@ -1,0 +1,21 @@
+{
+  "name": "Checklist ตรวจ Defect งานก่อสร้าง - เจ สิริ",
+  "short_name": "J Siri Defect",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "./jsiri-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./jsiri-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
