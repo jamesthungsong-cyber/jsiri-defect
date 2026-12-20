@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.pwa_builder.twa",
+        "sha256_cert_fingerprints": ["4A:85:FC:B3:1E:2D:1F:2A:85:97:1C:50:0F:C3:9E:5C:41:9E:88:12:8C:2E:8C:61:67:A9:B2:87:92:DE:19:FB"]
+      }
+    }]
