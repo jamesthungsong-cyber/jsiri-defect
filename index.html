@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>แอปตรวจ Defect งานก่อสร้าง (เก็บรูปได้ทั้งผ่านและไม่ผ่าน)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e293b;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --pass: #16a34a;
+      --pass-bg: #dcfce7;
+      --fail: #dc2626;
+      --fail-bg: #fee2e2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 92px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      padding-top: calc(14px + env(safe-area-inset-top));
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Sarabun', sans-serif;
+      border: none;
+      padding: 8px 14px;
+      min-height: 40px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid #475569; }
+    .btn-outline:hover { background: #334155; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-submit {
+      background: var(--pass);
+      color: #fff;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.28);
+    }
+    .btn-submit:hover { background: #15803d; }
+    .btn-image {
+      background: var(--accent);
+      color: #0f172a;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.28);
+    }
+    .btn-image:hover { background: var(--accent-dark); }
+
+    .container { max-width: 1000px; margin: 16px auto; padding: 0 12px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      min-height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .project-row { display: flex; gap: 6px; align-items: center; }
+    .project-row select { flex: 1; min-width: 0; }
+    .icon-btn {
+      font-family: 'Sarabun', sans-serif;
+      width: 42px; height: 42px; border-radius: 8px;
+      border: 1px solid var(--border); background: #f8fafc;
+      font-size: 1.25rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .icon-btn.add:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+    .icon-btn.remove:hover { background: var(--fail-bg); border-color: var(--fail); color: var(--fail); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
+    .stat-num { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-pass .stat-num { color: var(--pass); }
+    .stat-fail .stat-num { color: var(--fail); }
+    .progress-bar-wrap { background: #e2e8f0; height: 10px; border-radius: 99px; overflow: hidden; }
+    .progress-bar-fill { background: var(--pass); height: 100%; width: 0%; transition: width 0.3s ease; }
+
+    .cat-nav {
+      display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px;
+      margin-bottom: 10px; align-items: center; -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .cat-pill {
+      white-space: nowrap; padding: 8px 15px; min-height: 38px; border-radius: 99px;
+      background: #fff; border: 1px solid var(--border);
+      font-family: 'Sarabun', sans-serif; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--primary); color: var(--accent); border-color: var(--primary); }
+    .cat-action-btn {
+      white-space: nowrap; padding: 8px 12px; min-height: 38px; border-radius: 99px;
+      border: 1px solid var(--border); background: #f8fafc;
+      font-family: 'Sarabun', sans-serif; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filter-group { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+    .filter-btn {
+      font-family: 'Sarabun', sans-serif; padding: 7px 12px; min-height: 38px; font-size: 0.88rem;
+      border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; flex: 1 1 auto;
+    }
+    .filter-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+    .submit-banner {
+      display: none;
+      background: var(--pass-bg); border: 1px solid #86efac; color: #14532d;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+      align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .submit-banner.show { display: flex; }
+    .submit-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; }
+    .submit-actions .btn { flex: 1 1 140px; }
+    .submit-meta { font-size: 0.85rem; color: #166534; }
+
+    .cat-header {
+      background: var(--primary); color: #fff; padding: 12px 14px; border-radius: 12px 12px 0 0;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .cat-header h2 { font-size: 1.08rem; color: var(--accent); }
+    .cat-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cat-badge { font-size: 0.8rem; background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 99px; }
+    .add-item-btn {
+      font-family: 'Sarabun', sans-serif; font-size: 0.85rem; padding: 5px 12px; min-height: 34px; border-radius: 6px;
+      border: 1px solid #d97706; background: #fff; color: #92400e; font-weight: 700; cursor: pointer;
+    }
+    .item-row {
+      display: grid; grid-template-columns: 34px 1fr auto; gap: 10px;
+      padding: 14px; border-bottom: 1px solid var(--border); align-items: center; background: #fff;
+    }
+    .item-row.has-detail { align-items: start; }
+    .item-row.status-pass { background: #f0fdf4; }
+    .item-row.status-fail { background: #fef2f2; }
+    .item-row.missing-req { outline: 2px solid var(--fail); background: #fff5f5; }
+    .item-no { font-weight: 700; color: var(--muted); text-align: center; padding-top: 2px; }
+    .item-title { font-size: 0.98rem; font-weight: 500; }
+    .item-note {
+      margin-top: 10px; width: 100%; padding: 10px 12px; min-height: 42px;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Sarabun', sans-serif; font-size: 1rem;
+    }
+    .item-note.required-highlight { border-color: var(--fail); background: #fff5f5; }
+    .req-hint { font-size: 0.82rem; color: var(--fail); font-weight: 600; margin-top: 5px; }
+    .req-hint.pass-hint { color: var(--pass); }
+    .photo-box {
+      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .photo-upload-label {
+      font-family: 'Sarabun', sans-serif; font-size: 0.88rem; font-weight: 600;
+      padding: 8px 12px; min-height: 40px; border-radius: 8px; border: 1.5px dashed #94a3b8;
+      background: #fff; color: #475569; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .photo-upload-label.pass { border-color: var(--pass); color: var(--pass); }
+    .photo-upload-label.fail { border-color: var(--fail); color: var(--fail); }
+    .photo-upload-label.required-highlight { border-style: solid; border-width: 2px; background: #fff5f5; }
+    .photo-thumb-wrap { position: relative; display: inline-block; }
+    .photo-thumb {
+      width: 76px; height: 76px; object-fit: cover; border-radius: 8px;
+      border: 1px solid #cbd5e1; cursor: pointer; display: block;
+    }
+    .photo-del-btn {
+      position: absolute; top: -7px; right: -7px; width: 24px; height: 24px;
+      border-radius: 99px; border: none; background: var(--fail); color: #fff;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; line-height: 24px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .toggle-btn {
+      font-family: 'Sarabun', sans-serif; padding: 8px 12px; min-height: 40px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .toggle-btn.pass.selected { background: var(--pass); color: #fff; border-color: var(--pass); }
+    .toggle-btn.fail.selected { background: var(--fail); color: #fff; border-color: var(--fail); }
+    .del-item-btn {
+      font-family: 'Sarabun', sans-serif; padding: 8px 11px; min-height: 40px; border-radius: 8px;
+      border: 1px solid #fca5a5; background: #fff; color: var(--fail); font-size: 0.88rem; font-weight: 700; cursor: pointer;
+    }
+
+    .pass-section-divider {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 14px; background: var(--pass-bg); color: var(--pass);
+      border-top: 2px solid #86efac; border-bottom: 1px solid #bbf7d0;
+      font-weight: 700; font-size: 0.92rem;
+    }
+    .pass-section-divider small { color: #166534; font-weight: 600; }
+
+    /* แถบปุ่มลอยด้านล่างสำหรับมือถือ */
+    .mobile-dock {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+      background: rgba(30, 41, 59, 0.96); backdrop-filter: blur(8px);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      border-top: 1px solid #334155; gap: 8px;
+    }
+    .mobile-dock .btn { flex: 1; font-size: 0.88rem; padding: 8px 6px; }
+
+    @media (max-width: 768px) {
+      header .header-actions { display: none; }
+      .mobile-dock { display: flex; }
+      .item-row { grid-template-columns: 28px 1fr; gap: 8px; }
+      .item-actions { grid-column: 1 / -1; width: 100%; }
+      .item-actions .toggle-btn { flex: 1; }
+      .item-actions .del-item-btn { flex: 0 0 auto; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .print-sig-section { display: none; }
+    .print-sig-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+      margin-top: 24px; padding-top: 16px; border-top: 1.5px solid #334155;
+      text-align: center; font-size: 0.95rem;
+    }
+    .print-sig-box { border: 1px solid #94a3b8; border-radius: 8px; padding: 16px 14px 12px; background: #fff; }
+    .print-sig-role { font-weight: 700; color: var(--primary); margin-bottom: 26px; }
+    .print-sig-line { margin-bottom: 6px; color: #334155; }
+    .print-sig-name { font-size: 0.88rem; color: #475569; margin-bottom: 4px; }
+    .print-sig-date { font-size: 0.85rem; color: #64748b; }
+
+    .form-modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      display: none; z-index: 300; overflow-y: auto; padding: 14px 10px;
+    }
+    .form-modal.open { display: block; }
+    .form-sheet {
+      max-width: 980px; margin: 0 auto; background: #fff; border-radius: 12px;
+      padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); border: 1px solid #cbd5e1;
+    }
+    .form-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .doc-title { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 14px; }
+    .doc-title h2 { font-size: 1.3rem; color: var(--primary); }
+    .doc-title p { font-size: 0.85rem; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .doc-project { text-align: center; font-weight: 700; margin-bottom: 12px; font-size: 1rem; }
+    .doc-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 0.92rem; margin-bottom: 14px; }
+    .doc-section-title { background: #f1f5f9; border: 1px solid #94a3b8; padding: 6px 10px; font-weight: 700; font-size: 0.94rem; }
+
+    .report-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+    @media (max-width: 720px) {
+      .report-2col, .doc-meta-grid, .doc-box-grid, .doc-sig-grid { grid-template-columns: 1fr; }
+      .doc-box-col { border-right: none; border-bottom: 1px solid #94a3b8; }
+      .doc-box-col:last-child { border-bottom: none; }
+    }
+    .report-col { border: 1px solid #94a3b8; border-radius: 6px; overflow: hidden; background: #fff; }
+    .report-col-header { padding: 8px 12px; font-weight: 700; font-size: 0.95rem; border-bottom: 1px solid #94a3b8; }
+    .report-col.fail .report-col-header { background: var(--fail-bg); color: var(--fail); border-top: 4px solid var(--fail); }
+    .report-col.pass .report-col-header { background: var(--pass-bg); color: var(--pass); border-top: 4px solid var(--pass); }
+    .report-col-body { padding: 10px 12px; }
+    .report-item { padding: 8px 0; border-bottom: 1px dashed #cbd5e1; font-size: 0.9rem; }
+    .report-item:last-child { border-bottom: none; }
+    .report-item-title { font-weight: 700; color: var(--text); }
+    .report-item-note { font-size: 0.84rem; color: #475569; margin-top: 2px; }
+    .report-empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 12px 0; }
+
+    .doc-photo-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .doc-photo-grid img { width: 96px; height: 74px; object-fit: cover; border: 1px solid #94a3b8; border-radius: 4px; cursor: pointer; }
+    .doc-box-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #94a3b8; border-top: none; margin-bottom: 14px; }
+    .doc-box-col { padding: 8px 10px; border-right: 1px solid #94a3b8; font-size: 0.9rem; }
+    .doc-box-col:last-child { border-right: none; }
+    .doc-check-line { margin: 4px 0; }
+    .doc-notes { min-height: 70px; border: 1px solid #94a3b8; border-top: none; padding: 8px 10px; font-size: 0.92rem; margin-bottom: 12px; white-space: pre-line; }
+    .doc-sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: center; margin-top: 18px; font-size: 0.92rem; }
+
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+      display: none; align-items: center; justify-content: center; z-index: 400; padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 8px; background: #fff; }
+
+    @media print {
+      body { background: #fff; padding-bottom: 0; }
+      .mobile-dock { display: none !important; }
+      .print-sig-section { display: block; break-inside: avoid; }
+      .print-sig-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+      .report-2col { grid-template-columns: 1fr 1fr; gap: 10px; }
+      body.printing-form > :not(#inspection-modal) { display: none !important; }
+      body.printing-form #inspection-modal { position: static; background: none; padding: 0; }
+      body.printing-form .form-toolbar { display: none !important; }
+      body.printing-form .form-sheet { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      body:not(.printing-form) #inspection-modal,
+      body:not(.printing-form) header,
+      body:not(.printing-form) .header-actions,
+      body:not(.printing-form) .cat-nav,
+      body:not(.printing-form) .filter-bar,
+      body:not(.printing-form) .submit-banner,
+      body:not(.printing-form) .icon-btn,
+      body:not(.printing-form) .add-item-btn,
+      body:not(.printing-form) .del-item-btn,
+      body:not(.printing-form) .photo-upload-label,
+      body:not(.printing-form) .photo-del-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>📋 Checklist ตรวจ Defect งานก่อสร้าง</h1>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="updateAndExportImage(activeCat)">🖼️ อัปเดตรูป</button>
+      <button class="btn btn-outline" onclick="exportPDF()">🖨️ พิมพ์ / PDF</button>
+      <button class="btn btn-danger" onclick="resetAll()">🗑️ ล้างข้อมูล</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="info-grid">
+      <div class="field">
+        <label for="meta-project">ชื่อโครงการ / เลขที่บ้าน</label>
+        <div class="project-row">
+          <select id="meta-project" onchange="onProjectOrFloorChange()"></select>
+          <button type="button" class="icon-btn add" onclick="addProject()">+</button>
+          <button type="button" class="icon-btn remove" onclick="removeProject()">−</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="meta-floor">ชั้นที่</label>
+        <input type="text" id="meta-floor" list="floor-suggestions" placeholder="เช่น ชั้น 1, ชั้น 2, ดาดฟ้า" oninput="onProjectOrFloorChange()" />
+        <datalist id="floor-suggestions">
+          <option value="ชั้น 1"></option><option value="ชั้น 2"></option><option value="ชั้น 3"></option><option value="ดาดฟ้า"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="meta-inspector">ผู้รับผิดชอบ / ผู้ตรวจงาน</label>
+        <input type="text" id="meta-inspector" placeholder="ระบุชื่อผู้ตรวจ" oninput="saveMeta()" />
+      </div>
+      <div class="field">
+        <label for="meta-date">วันที่ตรวจงาน</label>
+        <input type="date" id="meta-date" oninput="saveMeta()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-label">รายการทั้งหมด</div></div>
+      <div class="stat-box stat-pass"><div class="stat-num" id="stat-pass">0</div><div class="stat-label">ผ่าน</div></div>
+      <div class="stat-box stat-fail"><div class="stat-num" id="stat-fail">0</div><div class="stat-label">ไม่ผ่าน</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-pending">0</div><div class="stat-label">ยังไม่ตรวจ</div></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
+      <span>ความคืบหน้าการตรวจ (เฉพาะที่ผ่าน) <small id="stat-scope" style="color:#64748b;"></small></span>
+      <strong id="stat-percent">0%</strong>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+  </div>
+
+  <div class="cat-nav" id="cat-nav"></div>
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">ทั้งหมด</button>
+      <button class="filter-btn" data-filter="fail" onclick="setFilter('fail', this)">เฉพาะไม่ผ่าน ❌</button>
+      <button class="filter-btn" data-filter="pass" onclick="setFilter('pass', this)">เฉพาะผ่าน ✅</button>
+      <button class="filter-btn" data-filter="pending" onclick="setFilter('pending', this)">ยังไม่ตรวจ ⏳</button>
+    </div>
+  </div>
+
+  <div class="submit-banner" id="submit-banner"></div>
+  <div id="checklist-container"></div>
+
+  <div class="print-sig-section" id="print-sig-section">
+    <div class="print-sig-grid">
+      <div class="print-sig-box">
+        <div class="print-sig-role">ลงชื่อรับทราบผลการตรวจ (ผู้รับเหมา)</div>
+        <div class="print-sig-line">......................................................</div>
+        <div class="print-sig-name">( ...................................................... )</div>
+        <div class="print-sig-date" id="print-contractor-date">วันที่ ...... / ...... / ............</div>
+      </div>
+      <div class="print-sig-box">
+        <div class="print-sig-role">ลงชื่อผู้ตรวจงาน / ผู้ควบคุมงาน</div>
+        <div class="print-sig-line">......................................................</div>
+        <div class="print-sig-name" id="print-inspector-name">( ...................................................... )</div>
+        <div class="print-sig-date" id="print-inspector-date">วันที่ ...... / ...... / ............</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="mobile-dock" aria-label="เมนูด่วนบนมือถือ">
+  <button class="btn btn-image" onclick="updateAndExportImage(activeCat)">🖼️ รูป</button>
+  <button class="btn btn-outline" onclick="exportPDF()">🖨️ PDF</button>
+  <button class="btn btn-danger" onclick="resetAll()">🗑️ ล้าง</button>
+</nav>
+
+<div class="form-modal" id="inspection-modal" onclick="if(event.target===this) closeInspectionModal()">
+  <div class="form-sheet" id="inspection-sheet"></div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" alt="รูปสรุปผลการตรวจ" />
+</div>
+
+<script>
+const DEFAULT_CHECKLIST_DATA = [
+  { id: 1, title: "งานก่ออิฐ", items: ["แนวก่อตรงได้ระดับ", "ปูนก่อเต็มร่อง", "ความแข็งแรงของผนัง"] },
+  { id: 2, title: "งานฉาบ", items: ["ความเรียบ ดิ่ง และฉากของผนัง", "แนวเซี้ยม มุมเสา และขอบช่องเปิด", "การยึดเกาะและเสียงโพรง (เคาะเช็ก)", "ความเรียบร้อยรอบวงกบและท่อ", "ความสะอาดและพร้อมทาสี"] }
+];
+
+const STORAGE_KEY = "defect_checklist_state_v7";
+const META_KEY = "defect_checklist_meta_v3";
+const PROJECTS_KEY = "defect_checklist_projects_v1";
+const DATA_KEY = "defect_checklist_data_v3";
+const SUBMITTED_KEY = "defect_checklist_submitted_v1";
+const PAYLOAD_KEY = "defect_inspection_payload_v1";
+const MAX_PHOTOS_PER_ITEM = 4;
+const DEFAULT_PROJECTS = [
+  "บ้านพักอาศัย แปลง A1",
+  "โครงการก่อสร้างอาคารวัชรสมโภชแสงทองวิทยานุสรณ์ โรงเรียนแสงทองวิทยา"
+];
+
+let checklistData = JSON.parse(localStorage.getItem(DATA_KEY) || "null") || structuredClone(DEFAULT_CHECKLIST_DATA);
+let projects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || "null") || [...DEFAULT_PROJECTS];
+let allStates = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let submittedMap = JSON.parse(localStorage.getItem(SUBMITTED_KEY) || "{}");
+let activeCat = checklistData[0]?.id ?? null;
+let activeFilter = "all";
+
+function saveChecklistData() { localStorage.setItem(DATA_KEY, JSON.stringify(checklistData)); }
+function getScopeKey() {
+  const p = document.getElementById("meta-project").value || "_default";
+  const f = (document.getElementById("meta-floor").value || "_all").trim() || "_all";
+  return `${p}__${f}`;
+}
+function getSubmissionKey(catId) { return `${getScopeKey()}__cat-${catId}`; }
+function getCurrentState() {
+  const k = getScopeKey();
+  if (!allStates[k]) allStates[k] = {};
+  return allStates[k];
+}
+function renderProjectOptions(selectedValue) {
+  const sel = document.getElementById("meta-project");
+  sel.innerHTML = projects.map(p => `<option value="${p.replace(/"/g, "&quot;")}">${p}</option>`).join("");
+  sel.value = projects.includes(selectedValue) ? selectedValue : (projects[0] || "");
+}
+function addProject() {
+  const name = prompt("กรอกชื่อโครงการ / เลขที่บ้านใหม่:");
+  if (!name || !name.trim()) return;
+  const t = name.trim();
+  if (!projects.includes(t)) { projects.push(t); localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); }
+  renderProjectOptions(t); onProjectOrFloorChange();
+}
+function removeProject() {
+  if (projects.length <= 1) return alert("ต้องมีโครงการอย่างน้อย 1 โครงการ");
+  const cur = document.getElementById("meta-project").value;
+  if (!confirm(`ต้องการลบโครงการ "${cur}"?`)) return;
+  projects = projects.filter(p => p !== cur);
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  renderProjectOptions(); onProjectOrFloorChange();
+}
+function addCategory() {
+  const title = prompt("กรอกชื่อหมวดงานใหม่:");
+  if (!title || !title.trim()) return;
+  const nextId = checklistData.reduce((m, c) => Math.max(m, Number(c.id) || 0), 0) + 1;
+  checklistData.push({ id: nextId, title: title.trim(), items: [] });
+  activeCat = nextId;
+  saveChecklistData(); renderNav(); renderList(); updateStats();
+}
+function removeCategory() {
+  if (checklistData.length <= 1) return alert("ต้องมีหมวดงานอย่างน้อย 1 หมวด");
+  const cat = checklistData.find(c => c.id === activeCat) || checklistData[0];
+  if (!confirm(`ต้องการลบหมวด "${cat.title}"?`)) return;
+  checklistData = checklistData.filter(c => c.id !== cat.id);
+  activeCat = checklistData[0]?.id ?? null;
+  saveChecklistData(); renderNav(); renderList(); updateStats();
+}
+function addItemToCategory(catId) {
+  const text = prompt("กรอกรายการตรวจสอบที่ต้องการเพิ่ม:");
+  if (!text || !text.trim()) return;
+  const cat = checklistData.find(c => c.id === catId);
+  cat.items.push(text.trim());
+  saveChecklistData(); renderList(); updateStats();
+}
+function removeItemFromCategory(catId, itemIdx) {
+  const cat = checklistData.find(c => c.id === catId);
+  if (!cat || !confirm(`ต้องการลบรายการ "${cat.items[itemIdx]}"?`)) return;
+  cat.items.splice(itemIdx, 1);
+  saveChecklistData(); renderList(); updateStats();
+}
+function init() {
+  const meta = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+  renderProjectOptions(meta.project);
+  document.getElementById("meta-floor").value = meta.floor || "ชั้น 1";
+  document.getElementById("meta-inspector").value = meta.inspector || "";
+  document.getElementById("meta-date").value = meta.date || new Date().toISOString().split("T")[0];
+  if (!checklistData.some(c => c.id === activeCat)) activeCat = checklistData[0]?.id ?? null;
+  renderNav(); renderList(); updateStats();
+}
+function onProjectOrFloorChange() { saveMeta(); renderList(); updateStats(); }
+function saveMeta() {
+  localStorage.setItem(META_KEY, JSON.stringify({
+    project: document.getElementById("meta-project").value,
+    floor: document.getElementById("meta-floor").value,
+    inspector: document.getElementById("meta-inspector").value,
+    date: document.getElementById("meta-date").value
+  }));
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allStates)); }
+  catch (_) { alert("พื้นที่จัดเก็บในเบราว์เซอร์เต็ม (ลองลบรูปเก่าออกบางส่วน)"); }
+  updateStats();
+}
+function getKey(catId, iIdx) { return `${catId}-${iIdx}`; }
+function setStatus(key, status) {
+  const st = getCurrentState();
+  if (!st[key]) st[key] = { status: null, note: "", photos: [] };
+  st[key].status = st[key].status === status ? null : status;
+  if (st[key].status === "pass") st[key].note = "";
+  saveState(); renderList();
+}
+function setNote(key, note) {
+  const st = getCurrentState();
+  if (!st[key]) st[key] = { status: null, note: "", photos: [] };
+  st[key].note = note;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allStates)); } catch (_) {}
+  const row = document.querySelector(`[data-key="${key}"]`);
+  const input = row?.querySelector(".item-note");
+  const missingNote = st[key].status === "fail" && !note.trim();
+  const missingPhoto = st[key].status === "fail" && !(st[key].photos?.length);
+  row?.classList.toggle("missing-req", missingNote || missingPhoto);
+  input?.classList.toggle("required-highlight", missingNote);
+}
+
+function compressImageFile(file, maxSide = 800, quality = 0.65) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+          else { width = Math.round((width * maxSide) / height); height = maxSide; }
+        }
+        const c = document.createElement("canvas");
+        c.width = width; c.height = height;
+        c.getContext("2d").drawImage(img, 0, 0, width, height);
+        resolve(c.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleItemPhotos(key, files) {
+  if (!files || !files.length) return;
+  const st = getCurrentState();
+  if (!st[key]) st[key] = { status: null, note: "", photos: [] };
+  if (!Array.isArray(st[key].photos)) st[key].photos = [];
+
+  for (const file of Array.from(files)) {
+    if (st[key].photos.length >= MAX_PHOTOS_PER_ITEM) break;
+    try {
+      const dataUrl = await compressImageFile(file);
+      st[key].photos.push(dataUrl);
+    } catch (_) {}
+  }
+  saveState(); renderList();
+}
+
+function removeItemPhoto(key, pIdx) {
+  const st = getCurrentState();
+  if (!st[key]?.photos) return;
+  st[key].photos.splice(pIdx, 1);
+  saveState(); renderList();
+}
+
+function openLightbox(src) {
+  if (!src) return;
+  document.getElementById("lightbox-img").src = src;
+  document.getElementById("lightbox").classList.add("open");
+}
+
+function setCategory(catId) { activeCat = catId; renderNav(); renderList(); updateStats(); }
+function setFilter(filter, btn) {
+  activeFilter = filter;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderList();
+}
+function isCategoryAllPassed(cat) {
+  if (!cat || !cat.items.length) return false;
+  const st = getCurrentState();
+  return cat.items.every((_, iIdx) => st[getKey(cat.id, iIdx)]?.status === "pass");
+}
+
+function getValidationErrors(catId) {
+  const cat = checklistData.find(c => c.id === catId) || checklistData[0];
+  if (!cat) return [];
+  const state = getCurrentState();
+  const errors = [];
+
+  cat.items.forEach((title, idx) => {
+    const key = getKey(cat.id, idx);
+    const st = state[key] || { status: null, note: "", photos: [] };
+    const photos = Array.isArray(st.photos) ? st.photos : [];
+    const note = (st.note || "").trim();
+
+    if (st.status === "fail") {
+      const reasons = [];
+      if (!note) reasons.push("หมายเหตุ");
+      if (!photos.length) reasons.push("รูปแนบ");
+      if (reasons.length) {
+        errors.push({ no: idx + 1, title, key, status: "fail", reasonText: `ไม่ผ่าน ต้องกรอก${reasons.join(" และ ")}` });
+      }
+    } else if (st.status === "pass") {
+      if (!photos.length) {
+        errors.push({ no: idx + 1, title, key, status: "pass", reasonText: "ผ่าน ต้องแนบรูปหลักฐาน" });
+      }
+    }
+  });
+  return errors;
+}
+
+function validateBeforeAction(catId, actionLabel) {
+  const errors = getValidationErrors(catId);
+  if (!errors.length) return true;
+
+  if (activeCat !== catId) {
+    activeCat = catId;
+    renderNav();
+    renderList();
+  }
+
+  document.querySelectorAll(".item-row.missing-req").forEach(el => el.classList.remove("missing-req"));
+  document.querySelectorAll(".item-note.required-highlight").forEach(el => el.classList.remove("required-highlight"));
+  document.querySelectorAll(".photo-upload-label.required-highlight").forEach(el => el.classList.remove("required-highlight"));
+
+  errors.forEach(err => {
+    const row = document.querySelector(`[data-key="${err.key}"]`);
+    row?.classList.add("missing-req");
+    if (err.status === "fail") {
+      row?.querySelector(".item-note")?.classList.add("required-highlight");
+    }
+    row?.querySelector(".photo-upload-label")?.classList.add("required-highlight");
+  });
+
+  const listText = errors.map(e => `- ข้อ ${e.no}: ${e.title} (${e.reasonText})`).join("\n");
+  alert(`ไม่สามารถ${actionLabel}ได้ กรุณาตรวจสอบรายการต่อไปนี้:\n\n${listText}`);
+
+  const first = errors[0];
+  const row = document.querySelector(`[data-key="${first.key}"]`);
+  const focusEl = first.status === "fail"
+    ? row?.querySelector(".item-note")
+    : row?.querySelector(".photo-upload-label");
+  if (focusEl) {
+    focusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (focusEl.focus) focusEl.focus();
+  }
+  return false;
+}
+
+function buildInspectionPayload(cat) {
+  const st = getCurrentState();
+  const rows = cat.items.map((title, idx) => {
+    const itemState = st[getKey(cat.id, idx)] || {};
+    return {
+      no: idx + 1,
+      title,
+      status: itemState.status || "pending",
+      note: itemState.status === "pass" ? "" : (itemState.note || ""),
+      photos: Array.isArray(itemState.photos) ? itemState.photos : []
+    };
+  });
+  const passedCount = rows.filter(r => r.status === "pass").length;
+  const failedCount = rows.filter(r => r.status === "fail").length;
+  return {
+    project: document.getElementById("meta-project").value || "-",
+    floor: document.getElementById("meta-floor").value || "-",
+    inspector: document.getElementById("meta-inspector").value || "-",
+    date: document.getElementById("meta-date").value || "-",
+    catId: cat.id,
+    cat: cat.title,
+    passed: passedCount,
+    failed: failedCount,
+    total: rows.length,
+    rows
+  };
+}
+
+function sanitizeFileName(str) {
+  return (str || "-").replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+}
+
+function wrapCanvasText(ctx, text, maxWidth) {
+  const chars = Array.from(text);
+  const lines = [];
+  let line = "";
+  for (const ch of chars) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = ch; }
+    else { line = test; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function loadImage(src) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function updateAndExportImage(catId) {
+  const cat = checklistData.find(c => c.id === catId) || checklistData[0];
+  if (!cat) return;
+  if (!validateBeforeAction(cat.id, "อัปเดตรูป")) return;
+
+  updateStats();
+  const payload = buildInspectionPayload(cat);
+  try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(payload)); } catch (_) {}
+
+  const failRows = payload.rows.filter(r => r.status === "fail");
+  const passRows = payload.rows.filter(r => r.status === "pass");
+  const pendingRows = payload.rows.filter(r => r.status !== "pass" && r.status !== "fail");
+
+  async function hydrate(rows) {
+    const out = [];
+    for (const r of rows) {
+      const imgs = [];
+      for (const src of (r.photos || [])) {
+        const img = await loadImage(src);
+        if (img) imgs.push(img);
+      }
+      out.push({ ...r, imgs });
+    }
+    return out;
+  }
+
+  const failHydrated = await hydrate(failRows);
+  const passHydrated = await hydrate(passRows);
+
+  const width = 1160;
+  const pad = 28;
+  const gap = 20;
+  const colW = (width - pad * 2 - gap) / 2;
+  const fullW = width - pad * 2;
+  const headerH = 160;
+  const footerH = 52;
+
+  function calcColHeight(list) {
+    if (!list.length) return 96;
+    return list.reduce((sum, r) => {
+      const noteH = r.note ? 22 : 0;
+      const photoH = r.imgs.length ? 114 : 0;
+      return sum + 50 + noteH + photoH;
+    }, 54);
+  }
+
+  function calcPendingHeight(list) {
+    if (!list.length) return 84;
+    return 54 + list.length * 30;
+  }
+
+  const listBodyH = Math.max(calcColHeight(failHydrated), calcColHeight(passHydrated), 140);
+  const pendingBoxH = calcPendingHeight(pendingRows);
+  const height = headerH + listBodyH + gap + pendingBoxH + footerH;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 0, width, 94);
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "700 26px Sarabun, sans-serif";
+  ctx.fillText(`สรุปผลการตรวจรับงาน: ${payload.cat}`, pad, 44);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "500 17px Sarabun, sans-serif";
+  ctx.fillText(`โครงการ: ${payload.project}  |  ชั้น: ${payload.floor}`, pad, 76);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "600 16px Sarabun, sans-serif";
+  ctx.fillText(
+    `ผู้ตรวจ: ${payload.inspector}  |  วันที่: ${payload.date}  |  ผ่าน ${payload.passed} | ไม่ผ่าน ${payload.failed} | ยังไม่ตรวจ ${pendingRows.length} | ทั้งหมด ${payload.total}`,
+    pad, 130
+  );
+
+  function drawColumn(x, yTop, h, title, color, bg, list, emptyText) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x, yTop, colW, h);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeRect(x, yTop, colW, h);
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(x, yTop, colW, 38);
+    ctx.fillStyle = color;
+    ctx.font = "700 18px Sarabun, sans-serif";
+    ctx.fillText(title, x + 12, yTop + 25);
+
+    let y = yTop + 54;
+    if (!list.length) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "500 15px Sarabun, sans-serif";
+      ctx.fillText(emptyText, x + 12, y + 10);
+      return;
+    }
+
+    for (const r of list) {
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 15px Sarabun, sans-serif";
+      const tLines = wrapCanvasText(ctx, `${r.no}. ${r.title}`, colW - 24);
+      ctx.fillText(tLines[0] || "", x + 12, y);
+      y += 22;
+
+      if (r.note) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "500 14px Sarabun, sans-serif";
+        const nLines = wrapCanvasText(ctx, `หมายเหตุ: ${r.note}`, colW - 24);
+        ctx.fillText(nLines[0] || "", x + 12, y);
+        y += 20;
+      }
+
+      if (r.imgs.length) {
+        let px = x + 12;
+        const thumbW = 114;
+        const thumbH = 86;
+        for (const img of r.imgs.slice(0, 4)) {
+          ctx.drawImage(img, px, y, thumbW, thumbH);
+          ctx.strokeStyle = color;
+          ctx.strokeRect(px, y, thumbW, thumbH);
+          px += thumbW + 8;
+        }
+        y += thumbH + 14;
+      }
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y - 4);
+      ctx.lineTo(x + colW - 12, y - 4);
+      ctx.stroke();
+      y += 8;
+    }
+  }
+
+  drawColumn(pad, headerH, listBodyH, `ไม่ผ่าน (${failHydrated.length})`, "#dc2626", "#fee2e2", failHydrated, "ไม่มีรายการไม่ผ่าน");
+  drawColumn(pad + colW + gap, headerH, listBodyH, `ผ่าน (${passHydrated.length})`, "#16a34a", "#dcfce7", passHydrated, "ไม่มีรายการผ่าน");
+
+  const pendingY = headerH + listBodyH + gap;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(pad, pendingY, fullW, pendingBoxH);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.strokeRect(pad, pendingY, fullW, pendingBoxH);
+
+  ctx.fillStyle = "#fef3c7";
+  ctx.fillRect(pad, pendingY, fullW, 38);
+  ctx.fillStyle = "#b45309";
+  ctx.font = "700 18px Sarabun, sans-serif";
+  ctx.fillText(`ยังไม่ตรวจ (${pendingRows.length})`, pad + 12, pendingY + 25);
+
+  let py = pendingY + 60;
+  if (!pendingRows.length) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "500 15px Sarabun, sans-serif";
+    ctx.fillText("ตรวจครบทุกหัวข้อแล้ว", pad + 12, py);
+  } else {
+    ctx.font = "600 15px Sarabun, sans-serif";
+    for (const r of pendingRows) {
+      ctx.fillStyle = "#0f172a";
+      const label = r.note ? `${r.no}. ${r.title}  —  หมายเหตุ: ${r.note}` : `${r.no}. ${r.title}`;
+      const lines = wrapCanvasText(ctx, label, fullW - 24);
+      ctx.fillText(lines[0] || "", pad + 12, py);
+      py += 30;
+    }
+  }
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 14px Sarabun, sans-serif";
+  ctx.fillText(`สร้างเมื่อ: ${new Date().toLocaleString("th-TH")}`, pad, height - 18);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const fileName = sanitizeFileName(`${payload.cat}-${payload.project}-${payload.floor}-${payload.date}`) + ".png";
+  const a = document.createElement("a");
+  a.href = dataUrl; a.download = fileName; a.click();
+  openLightbox(dataUrl);
+}
+
+function buildInspectionSheetMarkup(data, showToolbar = true) {
+  const docNo = `ARC-${(data.date || "").replace(/-/g, "")}-${String(data.catId || 1).padStart(2, "0")}`;
+  const failRows = (data.rows || []).filter(r => r.status === "fail");
+  const passRows = (data.rows || []).filter(r => r.status === "pass");
+  const pendingRows = (data.rows || []).filter(r => r.status !== "pass" && r.status !== "fail");
+
+  const renderReportCard = (r) => {
+    const photosHtml = r.photos?.length
+      ? `<div class="doc-photo-grid">${r.photos.map(src => `<img src="${src}" onclick="openLightbox(this.src)" alt="รูปแนบ" />`).join("")}</div>`
+      : "";
+    return `
+      <div class="report-item">
+        <div class="report-item-title">${r.no}. ${r.title}</div>
+        ${r.note ? `<div class="report-item-note">หมายเหตุ: ${r.note}</div>` : ""}
+        ${photosHtml}
+      </div>
+    `;
+  };
+
+  const allPassed = data.total > 0 && data.passed === data.total;
+
+  return `
+    ${showToolbar ? `
+      <div class="form-toolbar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline" style="color:#1e293b;border-color:#94a3b8;" onclick="downloadInspectionFile(window.__lastInspectionData)">⬇️ ดาวน์โหลดไฟล์ฟอร์ม HTML</button>
+          <button class="btn btn-image" onclick="updateAndExportImage(${data.catId})">🖼️ อัปเดตและสร้างรูป</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-submit" onclick="printInspectionForm()">🖨️ พิมพ์ฟอร์มตรวจรับ</button>
+          <button class="btn btn-danger" onclick="closeInspectionModal()">✕ ปิด</button>
+        </div>
+      </div>
+    ` : ""}
+
+    <div class="doc-title">
+      <h2>แบบฟอร์มตรวจรับงานสถาปัตยกรรม</h2>
+      <p>ARCHITECTURAL WORK INSPECTION</p>
+    </div>
+    <div class="doc-project">โครงการ : ${data.project}</div>
+
+    <div class="doc-meta-grid">
+      <div><strong>เลขที่เอกสาร :</strong> ${docNo}</div>
+      <div><strong>ผู้รับเหมา :</strong> .............................................</div>
+      <div><strong>วันที่ตรวจ :</strong> ${data.date}</div>
+      <div><strong>ชั้น/พื้นที่ :</strong> ${data.floor}</div>
+    </div>
+
+    <div class="doc-section-title">สรุปผลแยก 2 คอลัมน์ — หมวดงาน : ${data.cat}</div>
+    <div class="report-2col">
+      <section class="report-col fail">
+        <div class="report-col-header">ไม่ผ่าน + แนบรูป (${failRows.length})</div>
+        <div class="report-col-body">
+          ${failRows.map(renderReportCard).join("") || `<div class="report-empty">ไม่มีรายการไม่ผ่าน</div>`}
+        </div>
+      </section>
+      <section class="report-col pass">
+        <div class="report-col-header">ผ่าน + แนบรูป (${passRows.length})</div>
+        <div class="report-col-body">
+          ${passRows.map(renderReportCard).join("") || `<div class="report-empty">ไม่มีรายการผ่าน</div>`}
+        </div>
+      </section>
+    </div>
+
+    ${pendingRows.length ? `
+      <div class="doc-section-title">รายการยังไม่ตรวจ (มีหมายเหตุกำกับ)</div>
+      <div class="doc-notes">${pendingRows.map(r => `${r.no}. ${r.title} — หมายเหตุ: ${r.note || "-"}`).join("\n")}</div>
+    ` : ""}
+
+    <div class="doc-section-title">รายละเอียดที่ต้องแก้ไข / ข้อตกลงร่วมกัน</div>
+    <div class="doc-notes">${allPassed ? `ผ่านการตรวจรับครบทุกหัวข้อในหมวด "${data.cat}" (${data.passed}/${data.total} ข้อ)` : `ตรวจผ่าน ${data.passed}/${data.total} ข้อ, ไม่ผ่าน ${failRows.length} ข้อ`}
+กำหนดแก้ไขแล้วเสร็จ : ........................................</div>
+
+    <div class="doc-section-title">สรุปผลการตรวจรับ</div>
+    <div class="doc-box-grid">
+      <div class="doc-box-col"><div class="doc-check-line">${allPassed ? "☑" : "☐"} ผ่านการตรวจรับ</div></div>
+      <div class="doc-box-col"><div class="doc-check-line">☐ ผ่านการตรวจรับ โดยมีรายการเก็บรายละเอียดเล็กน้อย</div></div>
+      <div class="doc-box-col"><div class="doc-check-line">${!allPassed ? "☑" : "☐"} แก้ไขเฉพาะรายการที่ระบุและนัดตรวจซ้ำ</div></div>
+    </div>
+
+    <div class="doc-sig-grid">
+      <div><div>..................................................</div><div><strong>ลงชื่อรับทราบผลการตรวจ (ผู้รับเหมา)</strong></div><div>วันที่ ........................................</div></div>
+      <div><div>......................................................</div><div><strong>ลงชื่อผู้ตรวจงาน / ผู้ควบคุมงาน (${data.inspector || "......................"})</strong></div><div>วันที่ ${data.date}</div></div>
+    </div>
+  `;
+}
+
+function buildInspectionHtmlDoc(data) {
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${data.cat}-${data.project}-${data.floor}-${data.date}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>body{font-family:'Sarabun',sans-serif;background:#e2e8f0;color:#0f172a;padding:20px 12px 48px}.form-sheet{max-width:980px;margin:0 auto;background:#fff;padding:28px 32px;border:1px solid #94a3b8}.doc-title{text-align:center;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:12px}.doc-project{text-align:center;font-weight:700;margin-bottom:12px}.doc-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-bottom:14px}.doc-section-title{background:#f1f5f9;border:1px solid #64748b;padding:6px 10px;font-weight:700}.report-2col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;align-items:start}.report-col{border:1px solid #94a3b8;border-radius:6px;overflow:hidden;background:#fff}.report-col-header{padding:8px 12px;font-weight:700;border-bottom:1px solid #94a3b8}.report-col.fail .report-col-header{background:#fee2e2;color:#dc2626}.report-col.pass .report-col-header{background:#dcfce7;color:#16a34a}.report-col-body{padding:10px 12px}.report-item{padding:8px 0;border-bottom:1px dashed #cbd5e1}.report-item:last-child{border-bottom:none}.report-empty{color:#64748b;text-align:center;padding:10px 0}.doc-photo-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.doc-photo-grid img{width:96px;height:74px;object-fit:cover;border:1px solid #94a3b8}.doc-box-grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #64748b;border-top:none;margin-bottom:14px}.doc-box-col{padding:8px 10px;border-right:1px solid #64748b}.doc-box-col:last-child{border-right:none}.doc-notes{border:1px solid #64748b;border-top:none;padding:10px;min-height:70px;margin-bottom:12px;white-space:pre-line}.doc-sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:center;margin-top:20px}@media print{body{background:#fff;padding:0}.no-print{display:none!important}.form-sheet{border:none;padding:0}}</style></head><body><div class="no-print" style="max-width:980px;margin:0 auto 12px;text-align:right"><button onclick="window.print()" style="padding:8px 16px;font-weight:700;cursor:pointer">🖨️ พิมพ์ / บันทึก PDF</button></div><div class="form-sheet">${buildInspectionSheetMarkup(data, false)}</div></body></html>`;
+}
+
+function downloadInspectionFile(data) {
+  const blob = new Blob([buildInspectionHtmlDoc(data)], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "inspection-form.html"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderInspectionForm(data) {
+  window.__lastInspectionData = data;
+  document.getElementById("inspection-sheet").innerHTML = buildInspectionSheetMarkup(data, true);
+}
+
+async function submitWork(catId) {
+  const cat = checklistData.find(c => c.id === catId);
+  if (!cat || !isCategoryAllPassed(cat)) return alert("ต้องตรวจผ่านครบทุกข้อก่อนครับ");
+  if (!validateBeforeAction(cat.id, "ส่งงาน")) return;
+
+  const payload = buildInspectionPayload(cat);
+  try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(payload)); } catch (_) {}
+
+  submittedMap[getSubmissionKey(cat.id)] = new Date().toLocaleString("th-TH");
+  localStorage.setItem(SUBMITTED_KEY, JSON.stringify(submittedMap));
+  renderSubmitBanner();
+
+  renderInspectionForm(payload);
+  document.getElementById("inspection-modal").classList.add("open");
+}
+
+function closeInspectionModal() { document.getElementById("inspection-modal").classList.remove("open"); }
+function printInspectionForm() {
+  const catId = window.__lastInspectionData?.catId ?? activeCat;
+  if (!validateBeforeAction(catId, "พิมพ์ฟอร์มตรวจรับ")) return;
+  syncPrintSignatures();
+  document.body.classList.add("printing-form");
+  const cleanup = () => { document.body.classList.remove("printing-form"); window.removeEventListener("afterprint", cleanup); };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+}
+
+function renderSubmitBanner() {
+  const banner = document.getElementById("submit-banner");
+  const cat = checklistData.find(c => c.id === activeCat) || checklistData[0];
+  if (!cat || !isCategoryAllPassed(cat)) { banner.classList.remove("show"); banner.innerHTML = ""; return; }
+  const sentAt = submittedMap[getSubmissionKey(cat.id)];
+  banner.innerHTML = `
+    <div>
+      <strong>✅ ผ่านครบทุกข้อ (${cat.items.length}/${cat.items.length})</strong>
+      <div class="submit-meta">${sentAt ? `ส่งงานหมวดนี้แล้วเมื่อ ${sentAt}` : "พร้อมส่งมอบและเปิดฟอร์มตรวจรับงาน"}</div>
+    </div>
+    <div class="submit-actions">
+      <button type="button" class="btn btn-image" onclick="updateAndExportImage(${cat.id})">🖼️ อัปเดตและสร้างรูป</button>
+      <button type="button" class="btn btn-submit" onclick="submitWork(${cat.id})">📤 ส่งงาน</button>
+    </div>
+  `;
+  banner.classList.add("show");
+}
+
+function renderNav() {
+  const nav = document.getElementById("cat-nav");
+  nav.innerHTML =
+    checklistData.map(cat => `<button class="cat-pill ${activeCat === cat.id ? 'active' : ''}" onclick="setCategory(${cat.id})">${cat.title}</button>`).join("") +
+    `<button type="button" class="cat-action-btn" onclick="addCategory()">+ หมวด</button>` +
+    `<button type="button" class="cat-action-btn" onclick="removeCategory()">− หมวด</button>`;
+}
+
+function renderList() {
+  const container = document.getElementById("checklist-container");
+  const state = getCurrentState();
+  let html = "";
+  checklistData.forEach(cat => {
+    if (activeCat !== cat.id) return;
+    let catPass = 0, catFail = 0;
+    let failItemsHtml = "", pendingItemsHtml = "", passItemsHtml = "";
+
+    cat.items.forEach((txt, iIdx) => {
+      const key = getKey(cat.id, iIdx);
+      const st = state[key] || { status: null, note: "", photos: [] };
+      const photos = Array.isArray(st.photos) ? st.photos : [];
+      if (st.status === "pass") catPass++;
+      if (st.status === "fail") catFail++;
+
+      const isFail = st.status === "fail";
+      const isPass = st.status === "pass";
+      const showDetail = isFail || isPass;
+
+      const missingPhoto = showDetail && photos.length === 0;
+      const missingNote = isFail && !(st.note || "").trim();
+      const missingReq = missingPhoto || missingNote;
+
+      const statusClass = isPass ? "pass" : isFail ? "fail" : "";
+      const photoLabelText = isPass
+        ? `📷 แนบรูปหลักฐานผ่าน (${photos.length}/${MAX_PHOTOS_PER_ITEM})`
+        : `📷 แนบรูปไม่ผ่าน (${photos.length}/${MAX_PHOTOS_PER_ITEM})`;
+
+      const noteHtml = isFail
+        ? `
+          <input class="item-note ${missingNote ? 'required-highlight' : ''}" type="text" placeholder="หมายเหตุ (บังคับกรอก)..." value="${(st.note || '').replace(/"/g, '&quot;')}" oninput="setNote('${key}',this.value)" />
+          <div class="req-hint">* บังคับกรอกหมายเหตุและแนบรูปสำหรับรายการไม่ผ่าน</div>
+        `
+        : "";
+
+      const passWarningHtml = isPass && missingPhoto
+        ? `<div class="req-hint pass-hint">⚠️ แจ้งเตือน: รายการที่ผ่านต้องแนบรูปหลักฐานอย่างน้อย 1 รูป</div>`
+        : "";
+
+      const photoHtml = showDetail ? `
+        <div class="photo-box">
+          <label class="photo-upload-label ${statusClass} ${missingPhoto ? 'required-highlight' : ''}">
+            ${photoLabelText}
+            <input id="photo-input-${key}" type="file" accept="image/*" multiple style="display:none" onchange="handleItemPhotos('${key}', this.files)" />
+          </label>
+          ${photos.map((src, pIdx) => `
+            <div class="photo-thumb-wrap">
+              <img class="photo-thumb" src="${src}" onclick="openLightbox(this.src)" alt="รูปแนบ ${pIdx + 1}" />
+              <button type="button" class="photo-del-btn" onclick="removeItemPhoto('${key}', ${pIdx})" title="ลบรูป">×</button>
+            </div>
+          `).join("")}
+        </div>
+        ${passWarningHtml}
+      ` : "";
+
+      const rowHtml = `
+        <div class="item-row ${showDetail ? 'has-detail' : ''} ${isPass ? 'status-pass' : isFail ? 'status-fail' : ''} ${missingReq ? 'missing-req' : ''}" data-key="${key}">
+          <div class="item-no">${iIdx + 1}</div>
+          <div><div class="item-title">${txt}</div>${noteHtml}${photoHtml}</div>
+          <div class="item-actions">
+            <button class="toggle-btn fail ${isFail ? 'selected' : ''}" onclick="setStatus('${key}','fail')">ไม่ผ่าน</button>
+            <button class="toggle-btn pass ${isPass ? 'selected' : ''}" onclick="setStatus('${key}','pass')">ผ่าน</button>
+            <button class="del-item-btn" onclick="removeItemFromCategory(${cat.id},${iIdx})">ลบ</button>
+          </div>
+        </div>`;
+
+      if (isFail) failItemsHtml += rowHtml;
+      else if (isPass) passItemsHtml += rowHtml;
+      else pendingItemsHtml += rowHtml;
+    });
+
+    const passDividerHtml = `
+      <div class="pass-section-divider">
+        <span>✅ ผ่าน</span>
+        <small>${catPass} รายการ</small>
+      </div>
+    `;
+
+    let itemsHtml = "";
+    if (activeFilter === "all") {
+      itemsHtml = failItemsHtml + pendingItemsHtml + passDividerHtml + passItemsHtml;
+    } else if (activeFilter === "fail") {
+      itemsHtml = failItemsHtml;
+    } else if (activeFilter === "pass") {
+      itemsHtml = passDividerHtml + passItemsHtml;
+    } else if (activeFilter === "pending") {
+      itemsHtml = pendingItemsHtml;
+    }
+
+    html += `<div class="card" style="padding:0;overflow:hidden;"><div class="cat-header"><h2>${cat.title}</h2><div class="cat-header-right"><span class="cat-badge">ผ่าน ${catPass} | ไม่ผ่าน ${catFail} / ${cat.items.length}</span><button class="add-item-btn" onclick="addItemToCategory(${cat.id})">+ เพิ่มรายการ</button></div></div>${itemsHtml || '<div style="padding:16px;text-align:center;color:#64748b;">ไม่มีรายการตามตัวกรอง</div>'}</div>`;
+  });
+  container.innerHTML = html;
+  renderSubmitBanner();
+}
+
+function updateStats() {
+  const state = getCurrentState();
+  const cat = checklistData.find(c => c.id === activeCat) || checklistData[0];
+  let total = 0, pass = 0, fail = 0;
+  if (cat) cat.items.forEach((_, iIdx) => {
+    total++;
+    const s = state[getKey(cat.id, iIdx)]?.status;
+    if (s === "pass") pass++;
+    if (s === "fail") fail++;
+  });
+  const pct = total ? Math.round((pass / total) * 100) : 0;
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-pass").textContent = pass;
+  document.getElementById("stat-fail").textContent = fail;
+  document.getElementById("stat-pending").textContent = total - (pass + fail);
+  document.getElementById("stat-scope").textContent = cat ? `(เฉพาะ ${cat.title})` : "";
+  document.getElementById("stat-percent").textContent = pct + "%";
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+function syncPrintSignatures() {
+  const inspector = (document.getElementById("meta-inspector").value || "").trim();
+  const dateVal = (document.getElementById("meta-date").value || "").trim();
+  const formattedDate = dateVal ? new Date(dateVal + "T00:00:00").toLocaleDateString("th-TH") : "...... / ...... / ............";
+  document.getElementById("print-inspector-name").textContent = inspector ? `( ${inspector} )` : "( ...................................................... )";
+  document.getElementById("print-contractor-date").textContent = `วันที่ ${dateVal ? formattedDate : "...... / ...... / ............"}`;
+  document.getElementById("print-inspector-date").textContent = `วันที่ ${dateVal ? formattedDate : "...... / ...... / ............"}`;
+}
+
+function exportPDF() {
+  const cat = checklistData.find(c => c.id === activeCat) || checklistData[0];
+  if (!cat) return;
+  if (!validateBeforeAction(cat.id, "พิมพ์ / PDF")) return;
+
+  syncPrintSignatures();
+  const prev = document.title;
+  document.title = sanitizeFileName(`${cat.title}-${document.getElementById("meta-project").value}-${document.getElementById("meta-floor").value}-${document.getElementById("meta-date").value}`);
+  const restore = () => { document.title = prev; window.removeEventListener("afterprint", restore); };
+  window.addEventListener("afterprint", restore);
+  window.print();
+}
+
+function resetAll() {
+  if (!confirm("ต้องการล้างผลการตรวจของขอบเขตนี้?")) return;
+  delete allStates[getScopeKey()];
+  saveState(); renderList();
+}
+
+init();
+</script>
+</body>
+</html>
